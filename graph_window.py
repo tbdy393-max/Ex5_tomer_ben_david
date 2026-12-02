@@ -115,13 +115,15 @@ class GraphWindow(QWidget):
             return
         end_time = 0
         highest = 0
+        lowest = 0
         for drawn in self.series:
             end_time = max(end_time, drawn["times"][-1])
             highest = max(highest, max(drawn["temperatures"]))
+            lowest = min(lowest, min(drawn["temperatures"]))
         self.axes.set_xlim(-end_time * 0.03, end_time * 1.03)
-        self.axes.set_ylim(-highest * 0.1, highest * 1.12)
+        self.axes.set_ylim(lowest - highest * 0.1, highest * 1.12)
         self.axes.spines["bottom"].set_bounds(0, end_time)
-        self.axes.spines["left"].set_bounds(0, highest)
+        self.axes.spines["left"].set_bounds(lowest, highest)
         self.axes.set_xticks([0, round(end_time / 2, 1), round(end_time, 1)])
         self.axes.set_yticks([0, round(highest / 2), round(highest)])
         self.hover_distance = highest * 0.04

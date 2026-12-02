@@ -3,7 +3,7 @@ Bonus features - Exercise 5 (Heat Transfer)
 Graphic design:
 - One shared qss style file for all the windows. Buttons change color when the mouse is over them, and the Start button turns red while the simulation runs.
   Logic: one consistent look for the whole app, and the state of the simulation (running or not) can be seen at a glance.
-- A designed main window: the bodies have rounded corners and show their temperature in large text, the inputs of each body are in their own white group box, the time is shown in large text under the bar, and the sliders are styled to fill red with the temperature. The buttons have a clear hierarchy: Start is large and green (red while running), Graphs and About are outlined, Restart is gray and set apart at the bottom, and Heat Body 1 is orange inside the Body 1 group.
+- A designed main window: the bodies have rounded corners and show their temperature in large text, the inputs of each body are in their own white group box, the time is shown in large text under the bar, and the sliders are styled to fill red with the temperature. The buttons have a clear hierarchy: Start is large and green (red while running), Graphs and About are outlined, Restart is gray and set apart at the bottom, and each heater button is orange inside its body group.
   Logic: the most important information (the temperatures and the Start button) stands out first, and each input sits next to the body it belongs to.
 - The bar between the bodies has a color gradient from the color of Body 1 to the color of Body 2, updated at every step.
   Logic: you can see the heat flowing from the hot body to the cold one. At equilibrium the bar becomes one uniform color, because there is no more heat flow.
@@ -15,10 +15,10 @@ Graphic design:
 - The main window and the graph window are built with layouts, so they can be resized or maximized and the content fills the screen. The About window has a fixed size.
 
 Physics:
-- Heat Body 1: a button that adds constant power (1-1000 W) to Body 1. The power is chosen in a small dialog, and P * dt is added to Body 1 at every step.
-  Logic: with constant heating there is no equilibrium (both bodies keep warming), so the simulation stops when a body reaches 200 C (the top of the scale), or when the gap between the bodies settles at its steady value:
-  dT_steady = P / (sigma * (1 + m1*c1 / (m2*c2)))
-  At that point the heat that enters Body 1 flows through the bar to Body 2, and both bodies warm at the same rate.
+- Heat Body 1 / Heat Body 2: a button for each body that adds constant power (-1000 to 1000 W) to it. A negative power makes the body lose heat (cooling), and the button then shows "Cooling". The power is chosen in a small dialog, and P * dt is added to that body at every step. Both heaters can be on together.
+  Logic: with constant heating there is no equilibrium (both bodies keep warming), so the simulation stops when a body reaches 200 C or drops below 0 C (the ends of the scale), or when the gap between the bodies settles at its steady value:
+  dT_steady = (P1/(m1*c1) - P2/(m2*c2)) / (sigma * (1/(m1*c1) + 1/(m2*c2)))
+  At that point the bar carries exactly the heat needed so that both bodies warm at the same rate. With no heater this gives 0, so the same condition is also the normal equilibrium stop.
 - The input ranges are limited so the simulation is always stable (mass 1-1000 kg, heat capacity 1-5000 J/kg C, conductivity 0.01-20 J/s C).
   Logic: with a time step of dt, the simulation stays stable only if sigma * dt * (1/(m1*c1) + 1/(m2*c2)) is less than 1. With these ranges it is at most 0.4, so the hot body never "overshoots" the cold one.
 

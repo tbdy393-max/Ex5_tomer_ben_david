@@ -14,8 +14,9 @@ class HeatTransfer(QWidget):
         self.graph_window = GraphWindow(self)
         self.dt = 0.01
         self.equilibrium_difference = 0.1
+        self.min_temperature = 0
         self.max_temperature = 200
-        self.heater_power = 0
+        self.heater_powers = {"Body 1": 0, "Body 2": 0}
         self.bar_area_over_length = 0.02
         self.materials = {"Diamond": 1000.0, "Silver": 406.0, "Copper": 385.0, "Gold": 314.0, "Aluminum": 205.0, "Brass": 109.0, "Iron": 79.5, "Steel": 50.2, "Lead": 34.7, "Mercury": 8.3}
         self.body_materials = {"Water": 4186.0, "Ice": 2090.0, "Wood": 1700.0, "Aluminum": 897.0, "Glass": 840.0, "Steel": 490.0, "Iron": 449.0, "Copper": 385.0, "Silver": 235.0, "Gold": 129.0}
@@ -76,6 +77,8 @@ class HeatTransfer(QWidget):
 
         self.time_label = QLabel("0.0 s")
         self.time_label.setObjectName("time")
+        self.time_label.setMinimumWidth(140)
+        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.speed_label = QLabel("Speed")
         self.speed_combo_box = QComboBox()
@@ -125,11 +128,17 @@ class HeatTransfer(QWidget):
         self.about_button.setMinimumHeight(30)
         self.about_button.clicked.connect(self.about_clicked)
 
-        self.heater_button = QPushButton("Heat Body 1")
-        self.heater_button.setObjectName("heater")
-        self.heater_button.setMinimumHeight(30)
-        self.heater_button.setCheckable(True)
-        self.heater_button.toggled.connect(self.heater_toggled)
+        self.left_heater_button = QPushButton("Heat Body 1")
+        self.left_heater_button.setObjectName("heater")
+        self.left_heater_button.setMinimumHeight(30)
+        self.left_heater_button.setCheckable(True)
+        self.left_heater_button.toggled.connect(lambda is_on: self.heater_toggled(is_on, self.left_heater_button, "Body 1"))
+
+        self.right_heater_button = QPushButton("Heat Body 2")
+        self.right_heater_button.setObjectName("heater")
+        self.right_heater_button.setMinimumHeight(30)
+        self.right_heater_button.setCheckable(True)
+        self.right_heater_button.toggled.connect(lambda is_on: self.heater_toggled(is_on, self.right_heater_button, "Body 2"))
 
         self.restart_button = QPushButton("Restart")
         self.restart_button.setObjectName("restart")
@@ -191,7 +200,7 @@ class HeatTransfer(QWidget):
         left_group_layout.addWidget(self.left_material_combo_box, 2, 1)
         left_group_layout.addWidget(self.left_heat_capacity_label, 3, 0)
         left_group_layout.addWidget(self.left_heat_capacity_box, 3, 1)
-        left_group_layout.addWidget(self.heater_button, 4, 0, 1, 2)
+        left_group_layout.addWidget(self.left_heater_button, 4, 0, 1, 2)
         left_group = QGroupBox("Body 1")
         left_group.setLayout(left_group_layout)
 
@@ -204,7 +213,7 @@ class HeatTransfer(QWidget):
         right_group_layout.addWidget(self.right_material_combo_box, 2, 1)
         right_group_layout.addWidget(self.right_heat_capacity_label, 3, 0)
         right_group_layout.addWidget(self.right_heat_capacity_box, 3, 1)
-        right_group_layout.setRowStretch(4, 1)
+        right_group_layout.addWidget(self.right_heater_button, 4, 0, 1, 2)
         right_group = QGroupBox("Body 2")
         right_group.setLayout(right_group_layout)
 
@@ -267,6 +276,7 @@ class HeatTransfer(QWidget):
         self.set_body_color(self.right_body_label, temperature)
 
     def set_body_color(self, label, temperature):
+        temperature = min(max(temperature, self.min_temperature), self.max_temperature)
         red = int(temperature / 200 * 255)
         label.setText(f"{temperature:.1f} °C")
         label.setStyleSheet(f"background-color: rgb({red}, 0, 0); color: white; border-radius: 16px; font-size: 22px; font-weight: bold;")
@@ -328,8 +338,8 @@ class HeatTransfer(QWidget):
         conductivity = self.conductivity_box.value()
         heat_rate_1 = conductivity * (self.body2.temperature - self.body1.temperature)
         heat_rate_2 = conductivity * (self.body1.temperature - self.body2.temperature)
-        heat_1 = heat_rate_1 * self.dt + self.heater_power * self.dt
-        heat_2 = heat_rate_2 * self.dt
+        heat_1 = heat_rate_1 * self.dt + self.heater_powers["Body 1"] * self.dt
+        heat_2 = heat_rate_2 * self.dt + self.heater_powers["Body 2"] * self.dt
         temperature_1 = self.body1.add_heat(heat_1)
         temperature_2 = self.body2.add_heat(heat_2)
 
@@ -341,29 +351,34 @@ class HeatTransfer(QWidget):
     def should_stop(self):
         if self.body1.temperature >= self.max_temperature or self.body2.temperature >= self.max_temperature:
             return True
+        if self.body1.temperature < self.min_temperature or self.body2.temperature < self.min_temperature:
+            return True
         gap = self.body1.temperature - self.body2.temperature
-        if self.heater_power == 0:
-            return abs(gap) < self.equilibrium_difference
         heat_capacity_1 = self.body1.mass * self.body1.heat_capacity
         heat_capacity_2 = self.body2.mass * self.body2.heat_capacity
-        steady_gap = self.heater_power / (self.conductivity_box.value() * (1 + heat_capacity_1 / heat_capacity_2))
+        heating_difference = self.heater_powers["Body 1"] / heat_capacity_1 - self.heater_powers["Body 2"] / heat_capacity_2
+        steady_gap = heating_difference / (self.conductivity_box.value() * (1 / heat_capacity_1 + 1 / heat_capacity_2))
         return abs(gap - steady_gap) < self.equilibrium_difference
 
-    def heater_toggled(self, is_on):
+    def heater_toggled(self, is_on, button, body_name):
         if is_on:
-            power, ok = QInputDialog.getDouble(self, "Heat Body 1", "Power added to Body 1 [W]:", 50, 1, 1000, 1)
-            if ok:
-                self.heater_power = power
-                self.heater_button.setText(f"Heating Body 1: {power:.1f} W")
+            power, ok = QInputDialog.getDouble(self, f"Heat {body_name}", f"Power added to {body_name} [W]\n(negative = the body loses heat):", 50, -1000, 1000, 1)
+            if ok and power > 0:
+                self.heater_powers[body_name] = power
+                button.setText(f"Heating {body_name}: {power:.1f} W")
+            elif ok and power < 0:
+                self.heater_powers[body_name] = power
+                button.setText(f"Cooling {body_name}: {power:.1f} W")
             else:
-                self.heater_button.setChecked(False)
+                button.setChecked(False)
         else:
-            self.heater_power = 0
-            self.heater_button.setText("Heat Body 1")
+            self.heater_powers[body_name] = 0
+            button.setText(f"Heat {body_name}")
 
     def restart_clicked(self):
         self.start_button.setChecked(False)
-        self.heater_button.setChecked(False)
+        self.left_heater_button.setChecked(False)
+        self.right_heater_button.setChecked(False)
         self.material_combo_box.setCurrentText("Custom")
         self.left_material_combo_box.setCurrentText("Custom")
         self.right_material_combo_box.setCurrentText("Custom")
