@@ -15,10 +15,12 @@ Graphic design:
 - The main window and the graph window are built with layouts, so they can be resized or maximized and the content fills the screen. The About window has a fixed size.
 
 Physics:
-- Heat Body 1 / Heat Body 2: a button for each body that adds constant power (-1000 to 1000 W) to it. A negative power makes the body lose heat (cooling), and the button then shows "Cooling". The power is chosen in a small dialog, and P * dt is added to that body at every step. Both heaters can be on together.
-  Logic: with constant heating there is no equilibrium (both bodies keep warming), so the simulation stops when a body reaches 200 C or drops below 0 C (the ends of the scale), or when the gap between the bodies settles at its steady value:
+- Heat Body 1 / Heat Body 2: a button for each body that adds constant power to it. The power is chosen in a small dialog, and P * dt is added to that body at every step. Both heaters can be on together.
+  Logic: with constant heating there is no equilibrium (both bodies keep warming), so the simulation stops when a body reaches 200 C (the top of the scale), or when the gap between the bodies settles at its steady value:
   dT_steady = (P1/(m1*c1) - P2/(m2*c2)) / (sigma * (1/(m1*c1) + 1/(m2*c2)))
   At that point the bar carries exactly the heat needed so that both bodies warm at the same rate. With no heater this gives 0, so the same condition is also the normal equilibrium stop.
+- Cooling: the power of each heater can be negative (-1000 to 1000 W), so the body loses heat at a constant rate, like a body cooled by its surroundings. The button then shows "Cooling Body 1: -30.0 W". Heating one body and cooling the other at the same time is also possible.
+  Logic: the same formulas work for negative power, so the steady gap is still found (for example, cooling Body 1 by 30 W gives a gap of -15 C, exactly as the formula predicts). Since the bodies can now get colder, the simulation also stops when a body drops below 0 C (the bottom of the scale), and the body's color and text are kept inside 0-200 C so the color stays valid.
 - The input ranges are limited so the simulation is always stable (mass 1-1000 kg, heat capacity 1-5000 J/kg C, conductivity 0.01-20 J/s C).
   Logic: with a time step of dt, the simulation stays stable only if sigma * dt * (1/(m1*c1) + 1/(m2*c2)) is less than 1. With these ranges it is at most 0.4, so the hot body never "overshoots" the cold one.
 
