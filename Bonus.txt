@@ -3,6 +3,8 @@ Bonus features - Exercise 5 (Heat Transfer)
 Graphic design:
 - One shared qss style file for all the windows. Buttons change color when the mouse is over them, and the Start button turns red while the simulation runs.
   Logic: one consistent look for the whole app, and the state of the simulation (running or not) can be seen at a glance.
+- A designed main window: the bodies have rounded corners and show their temperature in large text, the inputs of each body are in their own white group box, the time is shown in large text under the bar, and the sliders are styled to fill red with the temperature. The buttons have a clear hierarchy: Start is large and green (red while running), Graphs and About are outlined, Restart is gray and set apart at the bottom, and Heat Body 1 is orange inside the Body 1 group.
+  Logic: the most important information (the temperatures and the Start button) stands out first, and each input sits next to the body it belongs to.
 - The bar between the bodies has a color gradient from the color of Body 1 to the color of Body 2, updated at every step.
   Logic: you can see the heat flowing from the hot body to the cold one. At equilibrium the bar becomes one uniform color, because there is no more heat flow.
 - The graph is designed for a high data-ink ratio (Tufte): the body names are written next to the lines instead of a legend, the axis lines end where the data ends (range frame), each axis has only 3 ticks (start, middle, end), and there is no grid and no title. Everything that is not data is gray and thin. The temperature axis always starts at 0.
